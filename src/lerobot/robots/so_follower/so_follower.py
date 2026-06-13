@@ -75,7 +75,10 @@ class SOFollower(Robot):
 
     @cached_property
     def observation_features(self) -> dict[str, type | tuple]:
-        return {**self._motors_ft, **self._cameras_ft}
+        #讀取電流 
+        features = {**self._motors_ft, **self._cameras_ft}
+        features["gripper.current"] = float
+        return features
 
     @cached_property
     def action_features(self) -> dict[str, type]:
@@ -181,6 +184,18 @@ class SOFollower(Robot):
         start = time.perf_counter()
         obs_dict = self.bus.sync_read("Present_Position")
         obs_dict = {f"{motor}.pos": val for motor, val in obs_dict.items()}
+        
+        # 讀取夾爪電流
+        current_dict = self.bus.sync_read("Present_Current", "gripper")
+        obs_dict["gripper.current"] = float(current_dict["gripper"])
+
+        # 寫入暫存檔供即時監控工具讀取
+        try:
+            with open("/tmp/lerobot_gripper_current", "a") as _f:
+                _f.write(f"{time.time():.3f},{obs_dict['gripper.current']:.2f}\n")
+        except OSError:
+            pass
+
         dt_ms = (time.perf_counter() - start) * 1e3
         logger.debug(f"{self} read state: {dt_ms:.1f}ms")
 

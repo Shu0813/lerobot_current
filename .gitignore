@@ -177,3 +177,11 @@ outputs/
 *.urdf
 *.xml
 *.part
+
+# Large model checkpoints (too big for GitHub)
+vla_models/
+
+# Current test result images
+current_test/phase_a_results*/
+current_test/phase_segmentation_check*/
+current_test/__pycache__/

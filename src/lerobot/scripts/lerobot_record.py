@@ -200,6 +200,11 @@ class DatasetRecordConfig:
     encoder_threads: int | None = None
     # Rename map for the observation to override the image and state keys
     rename_map: dict[str, str] = field(default_factory=dict)
+    # If False, drop `gripper.current` from observation.state before it reaches
+    # the policy and the dataset (state goes from 7 -> 6 channels). Lets you A/B
+    # compare a policy trained with gripper-current input against one trained without,
+    # using the exact same robot setup. Default True keeps the current behaviour.
+    current: bool = True
 
     def __post_init__(self):
         if self.single_task is None:
@@ -460,6 +465,20 @@ def record(cfg: RecordConfig) -> LeRobotDataset:
             use_videos=cfg.dataset.video,
         ),
     )
+
+    if not cfg.dataset.current:
+        state_ft = dataset_features.get(f"{OBS_STR}.state")
+        if state_ft is not None and "gripper.current" in state_ft.get("names", []):
+            state_ft["names"] = [n for n in state_ft["names"] if n != "gripper.current"]
+            state_ft["shape"] = (len(state_ft["names"]),)
+            logging.info(
+                "--dataset.current=false: dropped 'gripper.current' from observation.state "
+                f"(now {state_ft['shape'][0]} channels)."
+            )
+        else:
+            logging.warning(
+                "--dataset.current=false was set but 'gripper.current' is not in observation.state; ignoring."
+            )
 
     dataset = None
     listener = None
