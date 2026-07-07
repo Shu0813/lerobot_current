@@ -1,0 +1,69 @@
+# ROS 2 Task Executor — 主設定 (spec §11.1)
+# 路徑：vla_config / act_config 為相對於本檔案的路徑，或填絕對路徑。
+
+ros:
+  task_command_topic: "/task_command"
+  top_image_topic: "/Top_image"
+  task_state_topic: "/task_state"
+  top_image_period_s: 10.0
+  top_image_msg_type: "compressed"      # compressed | raw
+  top_image_frame_id: "top_camera"
+  top_image_jpeg_quality: 80
+  # 註：top_image 相機 key 因家族而異，定義在各自 config（top / camera1）
+
+default_robot_family: "smolvla"         # 啟動時先以此家族連線；收到他家族任務時重連（§7.3）
+
+configs:
+  vla_config: "vla_config.yaml"         # SmolVLA：record 設定 + policy path
+  act_config: "act_config.yaml"         # ACT：record 設定（robot/cameras/fps）
+
+execution:
+  default_timeout_s: 60.0               # 硬上限（§9.2）
+  control_fps: 30                       # 控制迴圈頻率（與 record 一致）
+
+  # ── 提早完成：夾爪開→合循環 + 手臂回原點（§9.2）──
+  # 完成判定預設啟用。home_pose 留空 → 啟動時自動以 follower 當前手臂位置為原點。
+  early_completion: true                # false → 只用 30s 逾時
+  gripper_joint_index: 5               # SO101 第 6 軸夾爪（0-based）；observation.state 已排除 gripper.current
+  # 夾爪 RANGE_0_100。實測：閉合 ~1.5、夾取時開到 ~20-26，故門檻設低。開→合用遲滯雙門檻。
+  gripper_open_threshold: 12.0          # 跨過此值視為「開」（夾取時可達 20+）
+  gripper_closed_threshold: 5.0         # 跨回此值視為「合」（閉合噪聲 ~1.5-2.5，留 5 的餘裕）
+  # home_pose：留空(null) → 啟動連線後自動讀取手臂關節當原點（你指定的做法）。
+  home_pose: null                       # 或填與 observation.state 同空間的手臂關節向量
+  home_tolerance: 12.0                  # 手臂關節單位為「度」(use_degrees=true)；scalar 或逐關節向量
+  exclude_gripper: true                 # 回原點只比對手臂關節、不比對夾爪位置
+  home_check_joint_indices: null        # 明確指定要比對的手臂關節索引（覆寫 exclude_gripper）
+  return_home_before_task: true         # 每次任務開始前先把手臂送回原點再執行
+  return_home_duration_s: 3.0           # 回原點動作持續秒數（不計入任務逾時）
+
+  per_task_overrides:
+    "Squeeze the squeeze bottle.": { timeout_s: 120.0 }
+
+device: "cuda"
+
+act:
+  vram_cache: "keep_one"                # 最多保留一個 ACT 於 VRAM（MRU，§8.3）
+  preload_to_ram: true                  # 啟動時把可用的 ACT 載入 CPU
+  # 電流訊號開關預設（套用到「沒寫 current」的 ACT dispatch 項）。
+  #   null = 依各 policy 的 input_features 自動偵測（6 維→不含、7 維→含，最保險）
+  #   你說之後新 ACT 都要用電流 → 可改成 true，再對舊的 nocurrent 模型個別寫 current: false。
+  default_current: null
+
+# 指令派發表（§6 合約）。ACT path 結構 = .../act_<name>/checkpoints/<step>/pretrained_model
+# 每筆可加 current 開關（true/false）決定是否把 gripper.current 併入 observation.state；
+#   省略 → 用上面 act.default_current；再省略 → 依 policy 維度自動偵測。
+# ⚠️ phillips / flathead / torx 為 placeholder（磁碟上實際模型名不同，請填你的正確路徑與 step）。
+#    這三個任務在你填入有效路徑前會回 /task_state=error，但節點仍可正常啟動並執行 wrench + SmolVLA。
+dispatch:
+  "Pick up the red phillips screwdriver.":
+    { type: act, path: "/home/user/lerobot/vla_models/act_red_dataset/checkpoints/100000/pretrained_model" }   # 新模型若用電流 → 加 current: true
+  "Pick up the green flathead screwdriver.":
+    { type: act, path: "/home/user/lerobot/vla_models/act_green_dataset/checkpoints/100000/pretrained_model" }
+  "Pick up the gray torx screwdriver.":
+    { type: act, path: "/home/user/lerobot/vla_models/act_gray_dataset/checkpoints/100000/pretrained_model" }
+  "Pick up the green socket wrench.":
+    { type: act, path: "/home/user/lerobot/vla_models/act_current_wrench_0623/checkpoints/200000/pretrained_model", current: true }
+  "Open the drawer.":            { type: smolvla }
+  "Close the drawer.":           { type: smolvla }
+  "Pick up the squeeze bottle.": { type: smolvla }
+  "Squeeze the squeeze bottle.": { type: smolvla }

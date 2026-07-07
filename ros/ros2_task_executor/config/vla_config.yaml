@@ -1,0 +1,21 @@
+# SmolVLA 家族設定（spec §11.2）— 對應你收集 SmolVLA 資料的 lerobot record 設定
+# （已移除 teleop / display_data / dataset.* 等錄製專用項）
+robot:
+  type: "so101_follower"
+  port: "/dev/ttyACM0"
+  id: "my_awesome_follower_arm"
+  # 註：so101_follower 沒有 `current` 參數，robot 一律會讀 gripper.current。
+  #     是否併入 observation.state 由各 policy 的 input_features 自動決定（此模型 state=6，會排除 current）。
+  cameras:
+    camera1: { type: opencv, index_or_path: "/dev/video6", width: 640, height: 480, fps: 30, fourcc: "MJPG" }
+    camera2: { type: opencv, index_or_path: "/dev/video8", width: 640, height: 480, fps: 30, fourcc: "MJPG" }
+    camera3: { type: opencv, index_or_path: "/dev/video0", width: 640, height: 480, fps: 30, fourcc: "MJPG" }
+
+fps: 30
+top_image_camera_key: "camera1"   # /dev/video6 在 SmolVLA 設定中的 key（= ACT 的 top）
+
+policy:
+  path: "/home/user/lerobot/vla_models/model-mix-0623/checkpoints/025000/pretrained_model"
+  dtype: "float16"                # GTX 1650 用 fp16（best-effort；載入失敗會自動退回 fp32）
+  resident: true                  # 常駐 VRAM
+# 執行時 instruction 來自 /task_command 字串本身。

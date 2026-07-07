@@ -1,0 +1,28 @@
+# This backup intentionally contains ONLY the files changed/added on top of
+# upstream lerobot. Keep it that way — do not commit the full lerobot tree,
+# trained models, or generated result artifacts.
+
+# Python caches
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Trained VLA / policy checkpoints (never back these up — too large)
+vla_models/
+*.safetensors
+*.ckpt
+*.pt
+*.pth
+
+# Generated result images / analysis outputs
+current_test/phase_a_results*/
+current_test/phase_segmentation_check*/
+outputs/
+wandb/
+
+# Env / editor
+.venv/
+venv/
+.vscode/
+.idea/
+.DS_Store

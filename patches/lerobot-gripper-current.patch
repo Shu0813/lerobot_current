@@ -1,0 +1,72 @@
+diff --git a/src/lerobot/robots/so_follower/so_follower.py b/src/lerobot/robots/so_follower/so_follower.py
+index bc72a2b6..94b99deb 100644
+--- a/src/lerobot/robots/so_follower/so_follower.py
++++ b/src/lerobot/robots/so_follower/so_follower.py
+@@ -75,7 +75,10 @@ class SOFollower(Robot):
+ 
+     @cached_property
+     def observation_features(self) -> dict[str, type | tuple]:
+-        return {**self._motors_ft, **self._cameras_ft}
++        #讀取電流 
++        features = {**self._motors_ft, **self._cameras_ft}
++        features["gripper.current"] = float
++        return features
+ 
+     @cached_property
+     def action_features(self) -> dict[str, type]:
+@@ -181,6 +184,18 @@ class SOFollower(Robot):
+         start = time.perf_counter()
+         obs_dict = self.bus.sync_read("Present_Position")
+         obs_dict = {f"{motor}.pos": val for motor, val in obs_dict.items()}
++        
++        # 讀取夾爪電流
++        current_dict = self.bus.sync_read("Present_Current", "gripper")
++        obs_dict["gripper.current"] = float(current_dict["gripper"])
++
++        # 寫入暫存檔供即時監控工具讀取
++        try:
++            with open("/tmp/lerobot_gripper_current", "a") as _f:
++                _f.write(f"{time.time():.3f},{obs_dict['gripper.current']:.2f}\n")
++        except OSError:
++            pass
++
+         dt_ms = (time.perf_counter() - start) * 1e3
+         logger.debug(f"{self} read state: {dt_ms:.1f}ms")
+ 
+diff --git a/src/lerobot/scripts/lerobot_record.py b/src/lerobot/scripts/lerobot_record.py
+index 72708ba2..523b4936 100644
+--- a/src/lerobot/scripts/lerobot_record.py
++++ b/src/lerobot/scripts/lerobot_record.py
+@@ -200,6 +200,11 @@ class DatasetRecordConfig:
+     encoder_threads: int | None = None
+     # Rename map for the observation to override the image and state keys
+     rename_map: dict[str, str] = field(default_factory=dict)
++    # If False, drop `gripper.current` from observation.state before it reaches
++    # the policy and the dataset (state goes from 7 -> 6 channels). Lets you A/B
++    # compare a policy trained with gripper-current input against one trained without,
++    # using the exact same robot setup. Default True keeps the current behaviour.
++    current: bool = True
+ 
+     def __post_init__(self):
+         if self.single_task is None:
+@@ -461,6 +466,20 @@ def record(cfg: RecordConfig) -> LeRobotDataset:
+         ),
+     )
+ 
++    if not cfg.dataset.current:
++        state_ft = dataset_features.get(f"{OBS_STR}.state")
++        if state_ft is not None and "gripper.current" in state_ft.get("names", []):
++            state_ft["names"] = [n for n in state_ft["names"] if n != "gripper.current"]
++            state_ft["shape"] = (len(state_ft["names"]),)
++            logging.info(
++                "--dataset.current=false: dropped 'gripper.current' from observation.state "
++                f"(now {state_ft['shape'][0]} channels)."
++            )
++        else:
++            logging.warning(
++                "--dataset.current=false was set but 'gripper.current' is not in observation.state; ignoring."
++            )
++
+     dataset = None
+     listener = None
+ 
