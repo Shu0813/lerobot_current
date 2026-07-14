@@ -184,4 +184,7 @@ vla_models/
 # Current test result images
 current_test/phase_a_results*/
 current_test/phase_segmentation_check*/
+current_test/calib_plots_cookie/
 current_test/__pycache__/
+CLAUDE.md
+ros/ros2_task_executor_spec.md

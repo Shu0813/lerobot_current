@@ -1,0 +1,15 @@
+# 由 calibrate_from_dataset.py 產生（資料驅動閾值）
+# dataset: user/record-cookie  valid_episodes: 46/50  k_sigma: 2
+cookie:
+  closing_sign: -1
+  delta_t_high_ma: 2.31
+  hysteresis_ma: 0.00
+  t_stall_ma: 3.90
+  # 參考統計（絕對值，單位 = 記錄單位 × unit_scale 1）
+  stats:
+    mu_grasp: 0.43
+    sigma_between: 0.44
+    pooled_p95: 3.00
+    pooled_max: 3.00
+    i_idle_demo: 0.69
+    t_high_abs: 3.00

@@ -1,0 +1,16 @@
+# ACT 家族設定（spec §11.3）— 對應你收集 ACT 資料的 lerobot record 設定
+# （已移除 teleop / display_data / dataset.* 等錄製專用項）
+robot:
+  type: "so101_follower"
+  port: "/dev/ttyACM0"
+  id: "my_awesome_follower_arm"
+  # 註：相機硬體與 SmolVLA 完全相同，只有 key 名稱不同（top/wrist/side vs camera1/2/3）。
+  #     因 key 與觀測結構不同，切換家族時需重連（§7.3）。
+  cameras:
+    top:   { type: opencv, index_or_path: "/dev/video6", width: 640, height: 480, fps: 30, fourcc: "MJPG" }
+    wrist: { type: opencv, index_or_path: "/dev/video8", width: 640, height: 480, fps: 30, fourcc: "MJPG" }
+    side:  { type: opencv, index_or_path: "/dev/video0", width: 640, height: 480, fps: 30, fourcc: "MJPG" }
+
+fps: 30
+top_image_camera_key: "top"       # /dev/video6 在 ACT 設定中的 key
+# ACT 各任務的 policy path 在主設定 config.yaml 的 dispatch 表。

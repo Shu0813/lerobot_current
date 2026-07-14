@@ -1,0 +1,6 @@
+# grasp_supervisor t_high=3.0 n_consec=4 closing_margin=1.0 release_margin=5.0 refractory_s=1.0 static_eps=1.0 start=2026-07-13T14:12:01.044372
+event_idx,event,wall_time,t_s,current_raw,current_filt,gripper_pos,cmd_in,latch_cmd
+1,latch,2026-07-13T14:12:28.327980,27.284,4.0,4.0,10.811,9.446,9.577
+1,release,2026-07-13T14:12:49.599249,48.555,9.0,1.0,9.954,16.213,9.577
+2,latch,2026-07-13T14:13:29.452950,88.409,4.0,4.0,10.613,8.930,9.031
+2,release,2026-07-13T14:13:30.286738,89.242,2.0,1.0,13.052,14.062,9.031
